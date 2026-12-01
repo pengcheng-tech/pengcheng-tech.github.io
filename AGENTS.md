@@ -17,7 +17,7 @@
 - images/, files/ 下的既有文件
 
 ## 每次改动必须走的流程
-1. 从 master 切出分支：agent/<任务简称>
+1. 每轮先 `git fetch --prune`，以 fetch 后的 `origin/master` 判断基线；不要用缓存的远端引用或上一轮印象判断 PR 是否已合并。从 master 切出分支：agent/<任务简称>
 2. 改完运行 `bundle exec jekyll build`，构建失败就停下报告，
    不要自作主张去改配置或依赖来"修好"它
 3. `git commit` 提交后**停手**：不 push、不建 PR，把分支名和推送 / 建 PR 命令交给我
