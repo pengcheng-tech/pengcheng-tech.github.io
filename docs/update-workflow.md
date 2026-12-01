@@ -38,7 +38,7 @@ note: <补充要求，可选>
 
 1. 解析结构化输入（type / date / title / evidence / files / note）
 2. 查联动映射，确定要改的数据文件
-3. `git checkout master && git pull` → 切分支 `agent/<任务名>`，**并确认 `git branch --show-current` 输出为该分支**（PR #21 教训：漏切分支、直接在 master 上编辑并提交，靠提交输出的 `[master …]` 才被发现）
+3. 先 `git fetch --prune`（以 fetch 后的 `origin/master` 为准，规则见 AGENTS.md「每次改动必须走的流程」第 1 步），再 `git checkout master && git pull` → 切分支 `agent/<任务名>`，**并确认 `git branch --show-current` 输出为该分支**（PR #21 教训：漏切分支、直接在 master 上编辑并提交，靠提交输出的 `[master …]` 才被发现）
 4. 更新数据文件：
    - `news.yml` **追加**即可（**位置无关**——模板按 `date_sort` 倒序渲染，见第五节）
    - `service.yml` / `awards.yml` / `publications.bib` 对应位置
@@ -47,7 +47,7 @@ note: <补充要求，可选>
 7. `bundle exec jekyll build` —— 失败立即停下报告（不改 Gemfile / _config.yml）
 8. `python3 scripts/check_consistency.py` —— 失败立即停下报告（**含检查 11：在 master 且有未提交改动会直接报错**）
 9. `git commit` 提交改动 —— **agent 到此为止**：不推送、不建 PR
-10. 提交完成后直接输出**分支名**和**用户要执行的命令**（`git push -u origin <分支>` → `gh pr create`，描述见第六节）；不要尝试 push、不要检查 gh 认证、不要建议用户重新登录 gh。**每次回报的最后必须标注远端与本地提交差异**：用 `git ls-remote origin <分支>`（或 master）核实远端实际 tip，格式如「远端 `<sha>`，本地领先 N 个提交，需要 push」；本地与远端一致时也要明确写「远端 `<sha>`，本地与远端一致」。**不要假设"上一轮提示过 push 就等于用户推过了"**——PR #15 教训：4 个提交长期只存在于本地、从未上远端，用户按提示合并 PR 时合并的是旧提交，日期修正全部丢失。
+10. 提交完成后直接输出**分支名**和**用户要执行的命令**（`git push -u origin <分支>` → `gh pr create`，描述见第六节）；不要尝试 push、不要检查 gh 认证、不要建议用户重新登录 gh。**每次回报的最后必须标注远端与本地提交差异**：用 `git ls-remote origin <分支>`（或 master）核实远端实际 tip，格式如「远端 `<sha>`，本地领先 N 个提交，需要 push」；本地与远端一致时也要明确写「远端 `<sha>`，本地与远端一致」。**该差异必须基于本轮 `git fetch --prune` 之后的状态，不能沿用上一轮的印象**——缓存的远端引用会得出错误结论（2026-12-01：误报两条早已合并的分支"仍待 push"）。**不要假设"上一轮提示过 push 就等于用户推过了"**——PR #15 教训：4 个提交长期只存在于本地、从未上远端，用户按提示合并 PR 时合并的是旧提交，日期修正全部丢失。
 11. 用户在本机终端推送分支、创建并合并 PR → GitHub Pages 自动部署上线
 12. （可选）用户本地运行 `python3 scripts/export_obsidian.py` 刷新 Obsidian 只读视图
 
