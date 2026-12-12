@@ -175,15 +175,6 @@
     width: '500'
     label: 'AWS Security Team Acknowledgment:'
     inline: true
-- category: industry
-  title: Open-Source Contributions - ALIF Framework
-  date_sort: "2024-05"
-  date_estimated: true
-  bullets:
-  - label: Adoption
-    text: NVIDIA integrated ALIF into their official AI security toolkit
-  - label: Status
-    text: Under active development for red teaming capabilities enhancement
 - category: media
   title: International Media Coverage - SonarSnoop Research Impact
   date_sort: "2018-09"

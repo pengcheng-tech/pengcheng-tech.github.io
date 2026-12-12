@@ -72,7 +72,6 @@ My research has made significant contributions to industry security:
 
 - **AI Model Security**: Identified vulnerabilities in commercial text-to-image models (Midjourney, Stability.ai) through SurrogatePrompt attack method
 - **Watermarking Systems**: Developed wmcopier method, recognized by Amazon's Responsible AI Team for identifying critical vulnerabilities
-- **Open-Source Contributions**: ALIF framework adopted by NVIDIA for their official AI security toolkit
 - **Media Recognition**: SonarSnoop research featured in IT media (Motherboard, ZDNet, Sophos) and praised by renowned security experts
 
 <!--## Contact
