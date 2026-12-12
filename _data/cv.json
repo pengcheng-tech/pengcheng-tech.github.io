@@ -441,8 +441,7 @@
   "impacts": {
     "industry": [
       "Proposed SurrogatePrompt, a prompt attack method to bypass safeguards of commercial large-scale AI models (e.g., Midjourney, Stability.ai), enabling systematic generation of policy-violating content. Findings were acknowledged by these leading vendors.",
-      "Developed WMCopier, an adversarial watermark forgery method that compromises commercial watermarking systems; recognized by Amazon’s Responsible AI Team for identifying critical vulnerabilities (official thank-you letter).",
-      "Developed and open-sourced ALIF, the first black-box adversarial attack framework leveraging linguistic features; adopted by NVIDIA for integration into their official AI security toolkit."
+      "Developed WMCopier, an adversarial watermark forgery method that compromises commercial watermarking systems; recognized by Amazon’s Responsible AI Team for identifying critical vulnerabilities (official thank-you letter)."
     ],
     "media": [
       "SonarSnoop: Active Acoustic Side-Channel Attacks — garnered attention from IT media (Motherboard, ZDNet, Sophos); praised by Bruce Schneier and Prof. Ross Anderson."
