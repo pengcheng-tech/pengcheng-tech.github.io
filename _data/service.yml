@@ -95,7 +95,6 @@ sections:
       - title: "International Peer Review Service"
         sort: "none"
         bullets:
-          - text: "**Proceedings of the IEEE** (Impact Factor: 25.9) - Leading journal providing in-depth review, survey, and tutorial coverage of technical developments in electronics, electrical engineering, and computer science"
           - text: "**IEEE Transactions on Information Forensics and Security (TIFS)** (JCR Q1)"
           - text: "**IEEE Transactions on Dependable and Secure Computing (TDSC)** (JCR Q1)"
           - text: "**ACM Transactions on Internet of Things (TIOT)** (Impact Factor: 3.5)"

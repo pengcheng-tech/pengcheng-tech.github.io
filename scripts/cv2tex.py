@@ -42,21 +42,25 @@ DEFAULT_BIB = ROOT / "publications.bib"
 DEFAULT_OUT = ROOT / "files" / "CV_Peng_Cheng.pdf"
 PATENTS_YML = ROOT / "_data" / "patents.yml"
 
-TEX_PREAMBLE = r"""\documentclass[10pt,a4paper]{article}
-\usepackage[margin=1.6cm]{geometry}
+TEX_PREAMBLE = r"""\documentclass[10pt,letterpaper]{article}
+\usepackage[letterpaper,margin=2cm,top=1.3cm,bottom=1.3cm]{geometry}
 \usepackage{fontspec}
-\setmainfont{PingFang SC}
+\setmainfont{Times New Roman}
+\usepackage{xeCJK}
+\setCJKmainfont{PingFang SC}
 \usepackage{textcomp}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
 \usepackage{titlesec}
+\usepackage{xcolor}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{3pt}
-\titleformat{\section}{\large\bfseries}{}{0em}{}[\vspace{-4pt}\rule{\textwidth}{0.6pt}]
-\titlespacing*{\section}{0pt}{10pt}{6pt}
+\setlength{\parskip}{0pt}
+\titleformat{\section}{\large\bfseries}{}{0em}{}[\vspace{-7pt}\rule{\textwidth}{1pt}]
+\titlespacing*{\section}{0pt}{12pt}{4pt}
 \newcommand{\cvname}[1]{{\LARGE\bfseries #1}}
 \newcommand{\cvcontact}[1]{{\small #1}}
+\newcommand{\entryrule}{\par\vspace{4pt}{\color{black!25}\hrule height 0.4pt}\vspace{5pt}}
 \begin{document}
 """
 
@@ -224,6 +228,25 @@ def find_latex_engine():
 # CV rendering
 # --------------------------------------------------------------------------
 
+MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+
+
+def _fmt_date(value):
+    """'2026-11' -> 'November 2026' (as in the reference CV); leaves 'Present' etc. alone."""
+    s = str(value or "").strip()
+    m = re.fullmatch(r"(\d{4})-(\d{2})", s)
+    if m and 1 <= int(m.group(2)) <= 12:
+        return f"{MONTH_NAMES[int(m.group(2)) - 1]} {m.group(1)}"
+    return s
+
+
+def _fmt_date_range(start, end):
+    return " – ".join(x for x in [_fmt_date(start), _fmt_date(end)] if x)
+
+
 def _join_parts(parts, sep=" • "):
     """Join only the parts that exist, so dropping a field never leaves a stray separator."""
     return sep.join(p for p in parts if p)
@@ -270,8 +293,8 @@ def render(cv, bib, show_funding=False, show_patents=True):
     b = cv.get("basics", {})
     loc = b.get("location", {})
     L.append(r"\begin{center}")
-    L.append(r"\cvname{" + latex_escape(b.get("name", "")) + r"}")
-    L.append(r"\\[2pt]")
+    L.append(r"\cvname{" + latex_escape(str(b.get("name", "")).upper()) + r"}")
+    L.append(r"\\[1pt]")
     contact = _join_parts([
         b.get("email", ""),
         b.get("phone", ""),
@@ -280,56 +303,69 @@ def render(cv, bib, show_funding=False, show_patents=True):
     ])
     L.append(r"\cvcontact{" + latex_escape(contact) + r"}")
     if b.get("summary"):
-        L.append(r"\\[2pt]")
-        L.append(r"\cvcontact{\textit{" + latex_escape(b["summary"]) + r"}}")
+        L.append(r"\\[1pt]")
+        L.append(r"\cvcontact{" + latex_escape(b["summary"]) + r"}")
     L.append(r"\end{center}")
 
     def section(title):
-        L.append(r"\section*{" + latex_escape(title) + r"}")
+        # Headings are uppercase in the reference CV; the source string stays title
+        # case so check_consistency can still find the literal \section*{...}.
+        L.append(r"\section*{" + latex_escape(title).upper() + r"}")
 
     def itemize(items):
         if not items:
             return
-        L.append(r"\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]")
+        L.append(r"\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=1pt,parsep=0pt]")
         for it in items:
             L.append(r"\item " + latex_escape(it))
         L.append(r"\end{itemize}")
 
     # Professional Experience
     section("Professional Experience")
-    for w in _dated_desc(cv.get("work", []), "startDate"):
-        dates = " – ".join(x for x in [w.get("startDate", ""), w.get("endDate", "")] if x)
-        head = r"\textbf{" + latex_escape(w.get("position", "")) + r"}, " + \
-               latex_escape(w.get("organization", "")) + \
-               (r" \hfill \textit{" + latex_escape(dates) + r"}" if dates else "")
-        parts = [head]
+    work = _dated_desc(cv.get("work", []), "startDate")
+    for i, w in enumerate(work):
+        dates = _fmt_date_range(w.get("startDate", ""), w.get("endDate", ""))
+        head = latex_escape(w.get("position", ""))
+        if w.get("organization"):
+            head += ", " + latex_escape(w.get("organization", ""))
+        lines = [r"\textbf{" + head + r"}"]
+        if dates:
+            lines.append(r"\textit{" + latex_escape(dates) + r"}")
         if w.get("summary"):
-            parts.append(latex_escape(w["summary"]))
-        L.append(r"\\".join(parts))
+            lines.append(latex_escape(w["summary"]))
+        L.append(r"\\".join(lines))
         itemize(w.get("highlights", []))
-        L.append(r"\par\vspace{3pt}")
+        if i < len(work) - 1:
+            L.append(r"\entryrule")
 
     # Education
     section("Education")
-    for e in _dated_desc(cv.get("education", []), "startDate"):
-        dates = " – ".join(x for x in [e.get("startDate", ""), e.get("endDate", "")] if x)
+    edu = _dated_desc(cv.get("education", []), "startDate")
+    for i, e in enumerate(edu):
+        dates = _fmt_date_range(e.get("startDate", ""), e.get("endDate", ""))
         degree = e.get("degree", "")
         major = e.get("major", "")
         inst = e.get("institution", "")
         loc = e.get("location", "")
-        head = r"\textbf{" + latex_escape(degree)
-        if major:
-            head += r", " + latex_escape(major)
-        head += r"}" + r" — " + latex_escape(inst)
-        if loc:
-            head += r", " + latex_escape(loc)
-        parts = [head]
+        head = latex_escape(degree) + (r", " + latex_escape(inst) if inst else "")
+        lines = [r"\textbf{" + head + r"}"]
         if dates:
-            parts.append(r"\textit{" + latex_escape(dates) + r"}")
-        if e.get("details"):
-            parts.append(latex_escape(e["details"]))
-        L.append(r"\\[2pt]".join(parts))
-        L.append(r"\par\vspace{4pt}")
+            lines.append(r"\textit{" + latex_escape(dates) + r"}")
+        details = e.get("details", "")
+        bullets = []
+        if details:
+            # Split "School ... . Thesis: ... . Supervisors: ..." into a lead line and bullets.
+            chunks = re.split(r"(?<=\.)\s+(?=(?:Thesis|Supervisor|Supervisors):)", details)
+            lead = chunks[0].rstrip(".")
+            if lead:
+                lines.append(latex_escape(lead))
+            bullets = chunks[1:]
+        if major:
+            bullets = ["Major: " + major] + bullets
+        L.append(r"\\".join(lines))
+        itemize(bullets)
+        if i < len(edu) - 1:
+            L.append(r"\entryrule")
 
     # Research Projects (amounts only with --funding; no cross-currency total)
     section("Research Projects")
@@ -340,19 +376,21 @@ def render(cv, bib, show_funding=False, show_patents=True):
         by_org.setdefault(p.get("organization", "Other"), []).append(p)
     for org, plist in by_org.items():
         L.append(r"\textbf{" + latex_escape(org) + r"}")
+        L.append(r"\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=1pt,parsep=0pt]")
         for p in plist:
             role = p.get("role", "")
-            years = " – ".join(x for x in [p.get("startDate", ""), p.get("endDate", "")] if x)
-            bits = [p.get("name", "")]
+            years = " – ".join(x for x in [_fmt_date(p.get("startDate", "")),
+                                           _fmt_date(p.get("endDate", ""))] if x)
+            line = ""
             if role:
-                bits.append(f"({role})")
+                line += latex_escape(role) + ": "
+            line += "``" + latex_escape(p.get("name", "")) + "''"
             if years:
-                bits.append(f"{years}")
+                line += ", " + latex_escape(years)
             if show_funding and p.get("summary"):
-                bits.append(p["summary"])
-            L.append(r"\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]")
-            L.append(r"\item " + latex_escape(", ".join(bits)))
-            L.append(r"\end{itemize}")
+                line += " (" + latex_escape(p["summary"]) + ")"
+            L.append(r"\item " + line)
+        L.append(r"\end{itemize}")
 
     # Publications
     section("Publications")
@@ -370,7 +408,7 @@ def render(cv, bib, show_funding=False, show_patents=True):
         if not items:
             continue
         L.append(r"\textbf{" + latex_escape(heading) + r"}")
-        L.append(r"\begin{itemize}[leftmargin=1.2em,itemsep=2pt,topsep=2pt]")
+        L.append(r"\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=1pt,parsep=0pt]")
         for p in items:
             L.append(r"\item " + fmt_pub(p, bib))
         L.append(r"\end{itemize}")
@@ -382,8 +420,8 @@ def render(cv, bib, show_funding=False, show_patents=True):
 
     # Honors & Awards
     if cv.get("awards"):
-        section(r"Honors \& Awards")
-        L.append(r"\begin{itemize}[leftmargin=1.2em,itemsep=2pt,topsep=2pt]")
+        section("Honors & Awards")
+        L.append(r"\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=1pt,parsep=0pt]")
         for a in _dated_desc(cv["awards"], "date"):
             parts = []
             if a.get("title"):
@@ -436,7 +474,7 @@ def render(cv, bib, show_funding=False, show_patents=True):
             granted = []
         if granted:
             section("Granted Patents")
-            L.append(r"\begin{itemize}[leftmargin=1.2em,itemsep=2pt,topsep=2pt]")
+            L.append(r"\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=1pt,parsep=0pt]")
             for p in granted:
                 bits = [p.get("title_en") or p.get("title", "")]
                 if p.get("number"):

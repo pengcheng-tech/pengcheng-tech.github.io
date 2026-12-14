@@ -447,16 +447,29 @@ def check_consumer_cv_order(errors):
         j = tex.find(r"\section*{", i + 1)
         return tex[i:j if j >= 0 else len(tex)]
 
-    sec = section_text(r"\section*{Professional Experience}")
-    _seq_is_desc(re.findall(r"\\textit\{(\d{4}-\d{2})[^}]*\}", sec),
+    month_table = {m: i + 1 for i, m in enumerate([
+        "January", "February", "March", "April", "May", "June", "July",
+        "August", "September", "October", "November", "December"])}
+
+    def italic_start_dates(sec):
+        """cv2tex renders dates as \\textit{November 2026 – Present}; map them to YYYY-MM."""
+        out = []
+        for m in re.finditer(r"\\textit\{([A-Z][a-z]+) (\d{4})[^}]*\}", sec):
+            mon = month_table.get(m.group(1))
+            if mon:
+                out.append(f"{m.group(2)}-{mon:02d}")
+        return out
+
+    sec = section_text(r"\section*{PROFESSIONAL EXPERIENCE}")
+    _seq_is_desc(italic_start_dates(sec),
                  "CV PDF Professional Experience (startDate)", errors)
-    sec = section_text(r"\section*{Education}")
-    _seq_is_desc(re.findall(r"\\textit\{(\d{4}-\d{2})[^}]*\}", sec),
+    sec = section_text(r"\section*{EDUCATION}")
+    _seq_is_desc(italic_start_dates(sec),
                  "CV PDF Education (startDate)", errors)
-    sec = section_text(r"\section*{Honors \& Awards}")
+    sec = section_text(r"\section*{HONORS \& AWARDS}")
     _seq_is_desc(re.findall(r"\((\d{4}(?:-\d{2})?)\)", sec),
                  "CV PDF Honors & Awards (date)", errors)
-    sec = section_text(r"\section*{Granted Patents}")
+    sec = section_text(r"\section*{GRANTED PATENTS}")
     _seq_is_desc(re.findall(r"Granted: ([\d-]+)", sec),
                  "CV PDF Granted Patents (grant_date)", errors)
 
@@ -474,7 +487,7 @@ def check_consumer_cv_order(errors):
             _seq_is_desc(seq, f"CV PDF {heading} (year)", errors)
 
     # Academic Services：date 块渲染为 join 一行，块内须按 date_sort 倒序
-    sv_tex = section_text(r"\section*{Academic Services}")
+    sv_tex = section_text(r"\section*{ACADEMIC SERVICES}")
     cv_svc = cv.get("service", {}) or {}
     for label, block in (("Journal Editorial Roles", "editorial"), ("Conference Program Committees", "program_committees"),
                          ("Conference Reviewer", "conference_reviewer"), ("Reviewer Recognition", "recognition")):
